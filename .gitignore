@@ -15,8 +15,8 @@ venv/
 htmlcov/
 
 # Generated synthetic data (re-create with `analytics-mcp-generate`)
-data/
-demo-data/
+/data/
+/demo-data/
 
 # Editors / OS
 .vscode/*
