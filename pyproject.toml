@@ -1,0 +1,62 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "analytics-mcp-server"
+version = "0.1.0"
+description = "MCP server exposing a governed KPI semantic layer over DuckDB/Delta so AI agents can explain metric changes."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Piyush Tiwari" }]
+requires-python = ">=3.10"
+keywords = ["mcp", "model-context-protocol", "duckdb", "delta-lake", "semantic-layer", "kpi", "analytics", "llm-agents"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Database",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "mcp>=2.0,<3",
+  "duckdb>=1.1",
+  "deltalake>=0.25",
+  "pyarrow>=16",
+  "numpy>=1.26",
+  "pyyaml>=6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "ruff>=0.6"]
+
+[project.scripts]
+analytics-mcp = "analytics_mcp.server:main"
+analytics-mcp-generate = "analytics_mcp.data.generate:main"
+
+[project.urls]
+Repository = "https://github.com/piyusht007/analytics-mcp-server"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/analytics_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests", "examples"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "S"]
+ignore = ["S101", "S608"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+"docs/diagrams/*.py" = ["E501"]
+
+[tool.ruff.format]
+line-ending = "lf"

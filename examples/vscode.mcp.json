@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "analytics": {
+      "type": "stdio",
+      "command": "${workspaceFolder}/.venv/bin/analytics-mcp",
+      "args": ["--data-dir", "${workspaceFolder}/data"]
+    }
+  }
+}

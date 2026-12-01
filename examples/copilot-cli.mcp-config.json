@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "analytics": {
+      "type": "local",
+      "command": "/absolute/path/to/analytics-mcp-server/.venv/bin/analytics-mcp",
+      "args": ["--data-dir", "/absolute/path/to/analytics-mcp-server/data"],
+      "tools": ["*"]
+    }
+  }
+}

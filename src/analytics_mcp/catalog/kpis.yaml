@@ -1,0 +1,145 @@
+# KPI catalog - the semantic layer for analytics-mcp-server.
+#
+# Every KPI is defined once, here, with its business meaning and its SQL. Agents never write SQL:
+# they pick a KPI by name, and the server compiles it with whitelisted dimensions and bound
+# parameters. Expressions are validated against a token allow-list (declared columns + a small
+# set of aggregate keywords) when the catalog is loaded.
+version: 1
+
+dimensions:
+  queue:
+    column: queue
+    description: Routing queue / line of business the contact was offered to.
+  channel:
+    column: channel
+    description: Contact channel (voice, chat, email).
+  region:
+    column: region
+    description: Customer region (north_america, emea, apac).
+
+sources:
+  contacts:
+    table: contacts
+    date_column: contact_date
+    columns: [contact_id, contact_date, queue, channel, region, handled, abandoned,
+              wait_time_sec, handle_time_sec, resolved_first_contact, csat, transferred]
+    dimensions: [queue, channel, region]
+  staffing:
+    table: staffing
+    date_column: staffing_date
+    columns: [staffing_date, queue, scheduled_agents, scheduled_hours]
+    dimensions: [queue]
+
+kpis:
+  - name: contacts_offered
+    label: Contacts offered
+    description: Number of customer contacts offered to the contact center (handled + abandoned).
+    type: additive
+    expression: COUNT(*)
+    unit: count
+    good_direction: neutral
+    grain: day
+    source: contacts
+    synonyms: [volume, contacts, demand, offered]
+
+  - name: abandon_rate
+    label: Abandon rate
+    description: Share of offered contacts where the customer gave up before reaching an agent.
+    type: ratio
+    numerator: COUNT(*) FILTER (WHERE abandoned)
+    denominator: COUNT(*)
+    unit: ratio
+    good_direction: down
+    grain: day
+    source: contacts
+    synonyms: [abandonment, abandoned, abandon]
+    related_kpis: [scheduled_agent_hours, avg_speed_of_answer, contacts_offered]
+
+  - name: avg_handle_time
+    label: Average handle time (AHT)
+    description: Mean agent handle time (talk + hold + wrap-up) per handled contact, in seconds.
+    type: ratio
+    numerator: SUM(handle_time_sec) FILTER (WHERE handled)
+    denominator: COUNT(*) FILTER (WHERE handled)
+    unit: seconds
+    good_direction: down
+    grain: day
+    source: contacts
+    synonyms: [aht, handle time, handling time]
+    related_kpis: [first_contact_resolution, transfer_rate, contacts_offered]
+
+  - name: avg_speed_of_answer
+    label: Average speed of answer (ASA)
+    description: Mean time a handled contact waited in queue before an agent answered, in seconds.
+    type: ratio
+    numerator: SUM(wait_time_sec) FILTER (WHERE handled)
+    denominator: COUNT(*) FILTER (WHERE handled)
+    unit: seconds
+    good_direction: down
+    grain: day
+    source: contacts
+    synonyms: [asa, speed of answer, wait time, queue time]
+    related_kpis: [scheduled_agent_hours, abandon_rate]
+
+  - name: service_level
+    label: Service level (30s)
+    description: Share of offered contacts answered by an agent within 30 seconds.
+    type: ratio
+    numerator: COUNT(*) FILTER (WHERE handled AND wait_time_sec <= 30)
+    denominator: COUNT(*)
+    unit: ratio
+    good_direction: up
+    grain: day
+    source: contacts
+    synonyms: [service level, sla, answered within]
+    related_kpis: [scheduled_agent_hours, abandon_rate]
+
+  - name: first_contact_resolution
+    label: First contact resolution (FCR)
+    description: Share of handled contacts resolved without the customer needing to come back.
+    type: ratio
+    numerator: COUNT(*) FILTER (WHERE resolved_first_contact)
+    denominator: COUNT(*) FILTER (WHERE handled)
+    unit: ratio
+    good_direction: up
+    grain: day
+    source: contacts
+    synonyms: [fcr, resolution, resolved]
+    related_kpis: [avg_handle_time, transfer_rate]
+
+  - name: transfer_rate
+    label: Transfer rate
+    description: Share of handled contacts transferred to another agent or queue.
+    type: ratio
+    numerator: COUNT(*) FILTER (WHERE transferred)
+    denominator: COUNT(*) FILTER (WHERE handled)
+    unit: ratio
+    good_direction: down
+    grain: day
+    source: contacts
+    synonyms: [transfers, transferred]
+    related_kpis: [first_contact_resolution, avg_handle_time]
+
+  - name: csat_score
+    label: CSAT score
+    description: Mean post-contact customer satisfaction rating (1-5) across survey responses.
+    type: ratio
+    numerator: SUM(csat)
+    denominator: COUNT(csat)
+    unit: score
+    good_direction: up
+    grain: day
+    source: contacts
+    synonyms: [csat, satisfaction, customer satisfaction]
+    related_kpis: [avg_speed_of_answer, first_contact_resolution]
+
+  - name: scheduled_agent_hours
+    label: Scheduled agent hours
+    description: Total agent hours scheduled (staffing supply) per queue.
+    type: additive
+    expression: SUM(scheduled_hours)
+    unit: hours
+    good_direction: neutral
+    grain: day
+    source: staffing
+    synonyms: [staffing, headcount, agents, scheduled hours, capacity]
